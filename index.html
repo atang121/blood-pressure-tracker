@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>血压记录助手</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- 登录页面 -->
+    <div id="loginPage" class="page-container">
+        <div class="login-wrapper">
+            <div class="login-visual">
+                <div class="pulse-ring"></div>
+                <div class="pulse-ring pulse-ring-delay"></div>
+                <div class="heart-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="login-card">
+                <h1 class="login-title">血压记录助手</h1>
+                <p class="login-subtitle">守护您的健康，记录每一次测量</p>
+
+                <form id="loginForm" class="login-form">
+                    <div class="input-group">
+                        <input type="text" id="username" required placeholder=" " autocomplete="off">
+                        <label for="username">用户名</label>
+                        <span class="input-border"></span>
+                    </div>
+                    <div class="input-group">
+                        <input type="password" id="password" required placeholder=" " autocomplete="new-password">
+                        <label for="password">密码</label>
+                        <span class="input-border"></span>
+                    </div>
+                    <button type="submit" class="login-btn">
+                        <span>开始使用</span>
+                        <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 12h14M12 5l7 7-7 7"/>
+                        </svg>
+                    </button>
+                    <p class="login-hint">首次登录将自动创建账户</p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主应用页面 -->
+    <div id="mainPage" class="page-container hidden">
+        <div class="app-wrapper">
+            <aside class="sidebar">
+                <div class="sidebar-header">
+                    <div class="brand">
+                        <div class="brand-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                            </svg>
+                        </div>
+                        <span class="brand-name">血压助手</span>
+                    </div>
+                    <div class="user-profile">
+                        <div class="user-avatar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="8" r="4"/>
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            </svg>
+                        </div>
+                        <div class="user-info">
+                            <span class="user-name" id="currentUsername"></span>
+                            <button id="logoutBtn" class="logout-link">退出登录</button>
+                        </div>
+                    </div>
+                </div>
+                <nav class="sidebar-nav">
+                    <button class="nav-item active" data-tab="record">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                        </svg>
+                        <span>记录血压</span>
+                    </button>
+                    <button class="nav-item" data-tab="list">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/>
+                        </svg>
+                        <span>历史记录</span>
+                    </button>
+                    <button class="nav-item" data-tab="analysis">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 3v18h18"/>
+                            <path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/>
+                        </svg>
+                        <span>统计分析</span>
+                    </button>
+                </nav>
+            </aside>
+
+            <main class="main-content">
+                <header class="mobile-header">
+                    <span class="mobile-brand">血压助手</span>
+                    <div class="mobile-user">
+                        <span class="mobile-username" id="mobileUsername"></span>
+                        <button id="logoutBtnMobile" class="logout-link" type="button">退出</button>
+                    </div>
+                </header>
+                <!-- 记录页面 -->
+                <section id="record" class="content-section active">
+                    <div class="section-header">
+                        <h2>记录血压</h2>
+                        <p>填写您的血压测量数据</p>
+                    </div>
+                    <form id="recordForm" class="record-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">测量时间</label>
+                                <div class="input-wrapper">
+                                    <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                                        <line x1="16" y1="2" x2="16" y2="6"/>
+                                        <line x1="8" y1="2" x2="8" y2="6"/>
+                                        <line x1="3" y1="10" x2="21" y2="10"/>
+                                    </svg>
+                                    <input type="datetime-local" id="datetime" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-row form-row-2">
+                            <div class="form-group">
+                                <label class="form-label">收缩压 <span class="label-unit">mmHg</span></label>
+                                <div class="input-wrapper">
+                                    <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="12" cy="12" r="10"/>
+                                        <polyline points="12 6 12 12 16 14"/>
+                                    </svg>
+                                    <input type="number" id="systolic" min="60" max="250" required placeholder="120">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">舒张压 <span class="label-unit">mmHg</span></label>
+                                <div class="input-wrapper">
+                                    <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="12" cy="12" r="10"/>
+                                        <polyline points="12 6 12 12 16.5 14"/>
+                                    </svg>
+                                    <input type="number" id="diastolic" min="40" max="150" required placeholder="80">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">脉搏 <span class="label-unit">次/分</span></label>
+                                <div class="input-wrapper">
+                                    <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                                    </svg>
+                                    <input type="number" id="pulse" min="40" max="200" required placeholder="70">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">是否服用降压药</label>
+                                <div class="select-wrapper">
+                                    <select id="medication" required>
+                                        <option value="no">否</option>
+                                        <option value="yes">是</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-row medication-row" id="hoursAfterGroup" style="display: none;">
+                            <div class="form-group">
+                                <label class="form-label">服药后几小时 <span class="label-unit">小时</span></label>
+                                <div class="input-wrapper">
+                                    <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="12" cy="12" r="10"/>
+                                        <polyline points="12 6 12 12 16 14"/>
+                                    </svg>
+                                    <input type="number" id="hoursAfter" min="0" max="24" step="0.5" placeholder="例如：2">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">备注 <span class="label-optional">（可选）</span></label>
+                                <div class="textarea-wrapper">
+                                    <textarea id="notes" rows="3" placeholder="如：运动后、餐后等..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="submit-btn">
+                            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                                <polyline points="17 21 17 13 7 13 7 21"/>
+                                <polyline points="7 3 7 8 15 8"/>
+                            </svg>
+                            <span>保存记录</span>
+                        </button>
+                    </form>
+                </section>
+
+                <!-- 列表页面 -->
+                <section id="list" class="content-section">
+                    <div class="section-header">
+                        <h2>历史记录</h2>
+                        <p>查看您的血压测量历史</p>
+                    </div>
+                    <div class="list-controls">
+                        <div class="filter-wrapper">
+                            <svg class="filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+                            </svg>
+                            <select id="filter" class="filter-select">
+                                <option value="all">全部记录</option>
+                                <option value="today">今天</option>
+                                <option value="week">最近7天</option>
+                                <option value="month">最近30天</option>
+                                <option value="medicated">服药记录</option>
+                            </select>
+                        </div>
+                        <button id="exportBtn" class="export-btn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="7 10 12 15 17 10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            <span>导出数据</span>
+                        </button>
+                    </div>
+                    <div id="recordList" class="record-list"></div>
+                </section>
+
+                <!-- 统计页面 -->
+                <section id="analysis" class="content-section">
+                    <div class="section-header">
+                        <h2>统计分析</h2>
+                        <p>了解您的血压趋势和健康状况</p>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-card stat-primary">
+                            <div class="stat-icon-wrapper">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                    <polyline points="14 2 14 8 20 8"/>
+                                </svg>
+                            </div>
+                            <div class="stat-content">
+                                <span class="stat-label">记录总数</span>
+                                <span class="stat-value" id="totalRecords">0</span>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-danger">
+                            <div class="stat-icon-wrapper">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <line x1="12" y1="6" x2="12" y2="18"/>
+                                    <line x1="6" y1="12" x2="18" y2="12"/>
+                                </svg>
+                            </div>
+                            <div class="stat-content">
+                                <span class="stat-label">平均收缩压</span>
+                                <span class="stat-value" id="avgSystolic">-</span>
+                                <span class="stat-unit">mmHg</span>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-info">
+                            <div class="stat-icon-wrapper">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <path d="M12 8v8M12 16h.01"/>
+                                </svg>
+                            </div>
+                            <div class="stat-content">
+                                <span class="stat-label">平均舒张压</span>
+                                <span class="stat-value" id="avgDiastolic">-</span>
+                                <span class="stat-unit">mmHg</span>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-success">
+                            <div class="stat-icon-wrapper">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                                </svg>
+                            </div>
+                            <div class="stat-content">
+                                <span class="stat-label">平均脉搏</span>
+                                <span class="stat-value" id="avgPulse">-</span>
+                                <span class="stat-unit">次/分</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="charts-section">
+                        <div class="chart-card">
+                            <h3 class="chart-title">血压趋势图（最近30天）</h3>
+                            <div class="chart-wrapper">
+                                <canvas id="bpChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <h3 class="chart-title">测量时段分布</h3>
+                            <div class="chart-wrapper">
+                                <canvas id="timeDistChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="advice-card">
+                        <h3 class="advice-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <path d="M12 16v-4M12 8h.01"/>
+                            </svg>
+                            健康建议
+                        </h3>
+                        <div id="healthAdvice" class="advice-content"></div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
