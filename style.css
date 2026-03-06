@@ -687,6 +687,89 @@ body {
     margin: -0.5rem 0 var(--spacing-md);
 }
 
+.clear-data-section {
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-base);
+    padding: var(--spacing-md) var(--spacing-lg);
+    margin-bottom: var(--spacing-lg);
+}
+
+.clear-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: var(--spacing-sm);
+}
+
+.clear-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-md);
+    align-items: center;
+}
+
+.clear-date-range {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.clear-date-range input[type="date"] {
+    padding: var(--spacing-sm) var(--spacing-md);
+    border: 2px solid var(--gray-200);
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+}
+
+.clear-date-range input:focus {
+    outline: none;
+    border-color: var(--primary);
+}
+
+.clear-date-range span {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.clear-buttons {
+    display: flex;
+    gap: var(--spacing-sm);
+}
+
+.btn-clear-range,
+.btn-clear-all {
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all var(--transition-fast);
+}
+
+.btn-clear-range {
+    background: var(--warning-soft);
+    color: var(--warning);
+    border: 1px solid var(--warning);
+}
+
+.btn-clear-range:hover {
+    background: var(--warning);
+    color: white;
+}
+
+.btn-clear-all {
+    background: var(--danger-soft);
+    color: var(--danger);
+    border: 1px solid var(--danger);
+}
+
+.btn-clear-all:hover {
+    background: var(--danger);
+    color: white;
+}
+
 .filter-wrapper {
     position: relative;
     flex: 1;

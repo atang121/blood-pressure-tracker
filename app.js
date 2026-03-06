@@ -57,6 +57,7 @@ async function showMainPage() {
     initForm();
     initDateTime();
     initLogout();
+    initClearData();
 
     // 初始化界面（先拉取服务端数据）
     await refreshRecords();
@@ -419,7 +420,9 @@ function renderRecordList() {
                     </div>
                 </div>
                 <div class="record-meta">
-                    ${record.medication === 'yes' ? `<span class="medication-tag">已服药</span><span>${record.hoursAfter}小时后</span>` : `<span>未服药</span>`}
+                    ${record.medication === 'yes'
+                        ? `<span class="medication-tag">已服药</span><span>${record.hoursAfter != null && record.hoursAfter !== '' && !isNaN(Number(record.hoursAfter)) ? record.hoursAfter + '小时后' : ''}</span>`
+                        : `<span>未服药</span>`}
                     ${record.notes ? `<span>📝 ${record.notes}</span>` : ''}
                 </div>
                 <div class="record-actions">
@@ -778,6 +781,55 @@ document.getElementById('importFile').addEventListener('change', (e) => {
 
 // 筛选变化事件
 document.getElementById('filter').addEventListener('change', renderRecordList);
+
+// 数据清除
+function initClearData() {
+    const clearFrom = document.getElementById('clearFrom');
+    const clearTo = document.getElementById('clearTo');
+    const clearByRangeBtn = document.getElementById('clearByRangeBtn');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+
+    clearByRangeBtn?.addEventListener('click', async () => {
+        const from = clearFrom?.value?.trim();
+        const to = clearTo?.value?.trim();
+        if (!from || !to) {
+            showToast('请选择起始和结束日期');
+            return;
+        }
+        if (new Date(from) > new Date(to)) {
+            showToast('起始日期不能晚于结束日期');
+            return;
+        }
+        if (!confirm(`确定要清除 ${from} 至 ${to} 期间的全部记录吗？此操作不可恢复。`)) return;
+
+        try {
+            const qs = new URLSearchParams({ from, to });
+            const data = await apiFetch(`/api/records?${qs}`, { method: 'DELETE' });
+            showToast(`已清除 ${data.deleted ?? 0} 条记录`);
+            await refreshRecords({ silent: true });
+            renderRecordList();
+            renderStats();
+            updateCharts();
+        } catch (e) {
+            showToast(e.message || '清除失败');
+        }
+    });
+
+    clearAllBtn?.addEventListener('click', async () => {
+        if (!confirm('确定要清除全部记录吗？此操作不可恢复。')) return;
+
+        try {
+            const data = await apiFetch('/api/records?all=1', { method: 'DELETE' });
+            showToast(`已清除 ${data.deleted ?? 0} 条记录`);
+            await refreshRecords({ silent: true });
+            renderRecordList();
+            renderStats();
+            updateCharts();
+        } catch (e) {
+            showToast(e.message || '清除失败');
+        }
+    });
+}
 
 // 显示提示消息
 function showToast(message) {

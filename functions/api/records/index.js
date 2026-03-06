@@ -107,3 +107,46 @@ export async function onRequestPost(context) {
   );
 }
 
+export async function onRequestDelete(context) {
+  const auth = await requireAuth(context);
+  if (!auth.ok) return auth.response;
+
+  const { request, env } = context;
+  const url = new URL(request.url);
+  const all = url.searchParams.get("all") === "1" || url.searchParams.get("all") === "true";
+  const from = url.searchParams.get("from"); // YYYY-MM-DD
+  const to = url.searchParams.get("to");   // YYYY-MM-DD
+
+  let res;
+  if (all) {
+    res = await env.BP_DB
+      .prepare("DELETE FROM records WHERE username_key = ?")
+      .bind(auth.usernameKey)
+      .run();
+  } else if (from && to) {
+    const fromIso = from + "T00:00:00";
+    const toIso = to + "T23:59:59.999";
+    res = await env.BP_DB
+      .prepare("DELETE FROM records WHERE username_key = ? AND datetime >= ? AND datetime <= ?")
+      .bind(auth.usernameKey, fromIso, toIso)
+      .run();
+  } else if (from) {
+    const fromIso = from + "T00:00:00";
+    res = await env.BP_DB
+      .prepare("DELETE FROM records WHERE username_key = ? AND datetime >= ?")
+      .bind(auth.usernameKey, fromIso)
+      .run();
+  } else if (to) {
+    const toIso = to + "T23:59:59.999";
+    res = await env.BP_DB
+      .prepare("DELETE FROM records WHERE username_key = ? AND datetime <= ?")
+      .bind(auth.usernameKey, toIso)
+      .run();
+  } else {
+    return badRequest("请提供 all=1 或 from/to 日期参数");
+  }
+
+  const deleted = res?.meta?.changes ?? 0;
+  return jsonResponse({ ok: true, deleted });
+}
+

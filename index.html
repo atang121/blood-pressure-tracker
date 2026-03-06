@@ -255,7 +255,21 @@
                         </button>
                         <input type="file" id="importFile" accept=".json" style="display:none">
                     </div>
-                    <p class="sync-hint">数据保存在本设备，手机与电脑间请用「备份」导出后，在另一台设备「导入」同步</p>
+                    <p class="sync-hint">数据已云端同步，手机和电脑使用相同账号登录即可共享数据</p>
+                    <div class="clear-data-section">
+                        <h4 class="clear-title">清除数据</h4>
+                        <div class="clear-controls">
+                            <div class="clear-date-range">
+                                <input type="date" id="clearFrom" aria-label="起始日期">
+                                <span>至</span>
+                                <input type="date" id="clearTo" aria-label="结束日期">
+                            </div>
+                            <div class="clear-buttons">
+                                <button id="clearByRangeBtn" class="btn-clear-range" type="button">按日期清除</button>
+                                <button id="clearAllBtn" class="btn-clear-all" type="button">全部清除</button>
+                            </div>
+                        </div>
+                    </div>
                     <div id="recordList" class="record-list"></div>
                 </section>
 
