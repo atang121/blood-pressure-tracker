@@ -1,10 +1,14 @@
-// 存储键名
-const USERS_KEY = 'bp_users';
+// 存储键名（仅用于前端显示缓存；真实会话由服务端 cookie 维护）
 const CURRENT_USER_KEY = 'bp_current_user';
-const RECORDS_PREFIX = 'bp_records_';
 
-// 当前用户
+// 当前用户（显示用）
 let currentUser = null;
+
+// 记录缓存（来自服务端）
+let recordsCache = [];
+
+// 准实时轮询
+let pollTimer = null;
 
 // 图表实例
 let bpChart = null;
@@ -16,14 +20,20 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // 检查登录状态
-function checkLogin() {
-    const savedUser = localStorage.getItem(CURRENT_USER_KEY);
-    if (savedUser) {
-        currentUser = JSON.parse(savedUser);
-        showMainPage();
-    } else {
-        showLoginPage();
+async function checkLogin() {
+    // 尝试用 cookie 会话向服务端拉取记录，以判断是否已登录
+    try {
+        const data = await fetchRecords({ limit: 1 });
+        if (data?.username) {
+            currentUser = { username: data.username };
+            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(currentUser));
+            await showMainPage();
+            return;
+        }
+    } catch {
+        // ignore
     }
+    showLoginPage();
 }
 
 // 显示登录页面
@@ -35,7 +45,7 @@ function showLoginPage() {
 }
 
 // 显示主页面
-function showMainPage() {
+async function showMainPage() {
     document.getElementById('loginPage').classList.add('hidden');
     document.getElementById('mainPage').classList.remove('hidden');
 
@@ -48,7 +58,8 @@ function showMainPage() {
     initDateTime();
     initLogout();
 
-    // 初始化界面
+    // 初始化界面（先拉取服务端数据）
+    await refreshRecords();
     renderRecordList();
     renderStats();
     initCharts();
@@ -73,37 +84,59 @@ function initLoginForm() {
     });
 }
 
-// 用户登录/注册
-function login(username, password) {
-    const usersStr = localStorage.getItem(USERS_KEY);
-    const users = usersStr ? JSON.parse(usersStr) : {};
-
-    if (users[username]) {
-        // 已有用户，验证密码
-        if (users[username] === password) {
-            currentUser = { username };
-            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(currentUser));
-            showToast('登录成功！');
-            showMainPage();
-        } else {
-            showToast('密码错误');
+// API 请求封装
+async function apiFetch(path, init = {}) {
+    const res = await fetch(path, {
+        credentials: 'include',
+        ...init,
+        headers: {
+            'Content-Type': 'application/json',
+            ...(init.headers || {})
         }
-    } else {
-        // 新用户，自动注册
-        users[username] = password;
-        localStorage.setItem(USERS_KEY, JSON.stringify(users));
-        currentUser = { username };
+    });
+    let data = null;
+    try {
+        data = await res.json();
+    } catch {
+        // ignore
+    }
+    if (!res.ok) {
+        const msg = data?.error || data?.message || '请求失败';
+        const err = new Error(msg);
+        err.status = res.status;
+        throw err;
+    }
+    return data;
+}
+
+// 用户登录/注册（服务端）
+async function login(username, password) {
+    try {
+        const data = await apiFetch('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ username, password })
+        });
+        currentUser = { username: data.username || username };
         localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(currentUser));
-        showToast('注册成功！');
-        showMainPage();
+        showToast('登录成功！');
+        await showMainPage();
+    } catch (e) {
+        showToast(e.message || '登录失败');
     }
 }
 
 // 用户退出
 function initLogout() {
-    const doLogout = () => {
+    const doLogout = async () => {
+        try {
+            await apiFetch('/api/auth/logout', { method: 'POST', body: JSON.stringify({}) });
+        } catch {
+            // ignore
+        }
         localStorage.removeItem(CURRENT_USER_KEY);
         currentUser = null;
+        recordsCache = [];
+        stopPolling();
         showToast('已退出登录');
         showLoginPage();
     };
@@ -113,21 +146,56 @@ function initLogout() {
     if (logoutBtnMobile) logoutBtnMobile.addEventListener('click', doLogout);
 }
 
-// 获取当前用户的记录存储键
-function getStorageKey() {
-    return RECORDS_PREFIX + currentUser.username;
+async function fetchRecords({ limit } = {}) {
+    const qs = limit ? `?limit=${encodeURIComponent(limit)}` : '';
+    return apiFetch(`/api/records${qs}`, { method: 'GET' });
 }
 
-// 获取当前用户的记录
+async function refreshRecords({ silent = false } = {}) {
+    try {
+        const data = await fetchRecords();
+        recordsCache = Array.isArray(data.records) ? data.records : [];
+        if (data?.username) {
+            currentUser = { username: data.username };
+            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(currentUser));
+            document.getElementById('currentUsername').textContent = currentUser.username;
+            const mobileUsername = document.getElementById('mobileUsername');
+            if (mobileUsername) mobileUsername.textContent = currentUser.username;
+        }
+        return data;
+    } catch (e) {
+        if (!silent) showToast(e.message || '加载数据失败');
+        // 若未登录则回到登录页
+        if (e.status === 401) {
+            localStorage.removeItem(CURRENT_USER_KEY);
+            currentUser = null;
+            recordsCache = [];
+            stopPolling();
+            showLoginPage();
+        }
+        throw e;
+    }
+}
+
 function getRecords() {
-    if (!currentUser) return [];
-    const data = localStorage.getItem(getStorageKey());
-    return data ? JSON.parse(data) : [];
+    return recordsCache;
 }
 
-// 保存当前用户的记录
-function saveRecords(records) {
-    localStorage.setItem(getStorageKey(), JSON.stringify(records));
+function startPolling() {
+    if (pollTimer) return;
+    pollTimer = setInterval(() => {
+        refreshRecords({ silent: true }).then(() => {
+            renderRecordList();
+            renderStats();
+            updateCharts();
+        }).catch(() => {});
+    }, 10000);
+}
+
+function stopPolling() {
+    if (!pollTimer) return;
+    clearInterval(pollTimer);
+    pollTimer = null;
 }
 
 // 初始化标签页
@@ -149,10 +217,18 @@ function initTabs() {
 
             // 刷新对应页面
             if (pageId === 'list') {
-                renderRecordList();
+                startPolling();
+                refreshRecords({ silent: true }).then(() => {
+                    renderRecordList();
+                }).catch(() => {});
             } else if (pageId === 'analysis') {
-                renderStats();
-                updateCharts();
+                startPolling();
+                refreshRecords({ silent: true }).then(() => {
+                    renderStats();
+                    updateCharts();
+                }).catch(() => {});
+            } else {
+                stopPolling();
             }
         });
     });
@@ -168,9 +244,15 @@ function initDateTime() {
     datetimeInput.value = localISOTime;
 }
 
-// 初始化表单
+// 防止表单重复提交
+let isSaving = false;
+
+// 初始化表单（避免重复绑定导致多次提交）
 function initForm() {
     const form = document.getElementById('recordForm');
+    if (form.dataset.formInit === '1') return;
+    form.dataset.formInit = '1';
+
     const medicationSelect = document.getElementById('medication');
     const hoursAfterGroup = document.getElementById('hoursAfterGroup');
     const hoursAfterInput = document.getElementById('hoursAfter');
@@ -187,48 +269,65 @@ function initForm() {
         }
     });
 
-    // 表单提交
+    // 表单提交（防止重复提交）
     form.addEventListener('submit', (e) => {
         e.preventDefault();
+        if (isSaving) return;
         saveRecord();
     });
 }
 
 // 保存记录
 function saveRecord() {
-    const datetime = document.getElementById('datetime').value;
-    const systolic = parseInt(document.getElementById('systolic').value);
-    const diastolic = parseInt(document.getElementById('diastolic').value);
-    const pulse = parseInt(document.getElementById('pulse').value);
-    const medication = document.getElementById('medication').value;
-    const hoursAfter = document.getElementById('hoursAfter').value;
-    const notes = document.getElementById('notes').value;
+    if (isSaving) return;
+    isSaving = true;
+    const submitBtn = document.querySelector('#recordForm button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
 
-    const record = {
-        id: Date.now(),
-        datetime,
-        systolic,
-        diastolic,
-        pulse,
-        medication,
-        hoursAfter: medication === 'yes' ? parseFloat(hoursAfter) : null,
-        notes
-    };
+    try {
+        const datetime = document.getElementById('datetime').value;
+        const rawS = document.getElementById('systolic').value;
+        const rawD = document.getElementById('diastolic').value;
+        const rawP = document.getElementById('pulse').value;
+        const systolic = parseInt(String(rawS).trim() || '120', 10);
+        const diastolic = parseInt(String(rawD).trim() || '80', 10);
+        const pulse = parseInt(String(rawP).trim() || '70', 10);
+        if (isNaN(systolic) || isNaN(diastolic) || isNaN(pulse) || systolic < 60 || diastolic < 40 || pulse < 40) {
+            showToast('请填写完整的收缩压、舒张压和脉搏');
+            return;
+        }
+        const medication = document.getElementById('medication').value;
+        const hoursAfter = document.getElementById('hoursAfter').value;
+        const notes = document.getElementById('notes').value;
 
-    const records = getRecords();
-    records.unshift(record);
-    saveRecords(records);
+        apiFetch('/api/records', {
+            method: 'POST',
+            body: JSON.stringify({
+                datetime,
+                systolic: Number(systolic),
+                diastolic: Number(diastolic),
+                pulse: Number(pulse),
+                medication,
+                hoursAfter: medication === 'yes' ? parseFloat(hoursAfter) : null,
+                notes: notes || ''
+            })
+        }).then(async () => {
+            showToast('记录保存成功！');
+            await refreshRecords({ silent: true });
+            renderRecordList();
+            renderStats();
+            updateCharts();
+        }).catch((e) => {
+            showToast(e.message || '保存失败');
+        });
 
-    showToast('记录保存成功！');
-
-    // 重置表单
-    document.getElementById('recordForm').reset();
-    initDateTime();
-    document.getElementById('hoursAfterGroup').style.display = 'none';
-
-    // 刷新列表和统计
-    renderRecordList();
-    renderStats();
+        document.getElementById('recordForm').reset();
+        initDateTime();
+        document.getElementById('hoursAfterGroup').style.display = 'none';
+    } finally {
+        isSaving = false;
+        if (submitBtn) submitBtn.disabled = false;
+    }
 }
 
 // 渲染记录列表
@@ -305,17 +404,17 @@ function renderRecordList() {
                 <div class="record-values">
                     <div class="value-item">
                         <div class="value-label">收缩压</div>
-                        <div class="value-value">${record.systolic}</div>
+                        <div class="value-value">${record.systolic != null && record.systolic !== '' ? record.systolic : '-'}</div>
                         <div class="value-unit">mmHg</div>
                     </div>
                     <div class="value-item">
                         <div class="value-label">舒张压</div>
-                        <div class="value-value">${record.diastolic}</div>
+                        <div class="value-value">${record.diastolic != null && record.diastolic !== '' ? record.diastolic : '-'}</div>
                         <div class="value-unit">mmHg</div>
                     </div>
                     <div class="value-item">
                         <div class="value-label">脉搏</div>
-                        <div class="value-value">${record.pulse}</div>
+                        <div class="value-value">${record.pulse != null && record.pulse !== '' ? record.pulse : '-'}</div>
                         <div class="value-unit">次/分</div>
                     </div>
                 </div>
@@ -333,27 +432,27 @@ function renderRecordList() {
 
 // 获取血压状态
 function getBPStatus(systolic, diastolic) {
-    if (systolic < 90 || diastolic < 60) {
-        return { class: 'high', text: '偏低' };
-    } else if (systolic < 120 && diastolic < 80) {
-        return { class: 'normal', text: '正常' };
-    } else if (systolic < 140 && diastolic < 90) {
-        return { class: 'elevated', text: '偏高' };
-    } else {
-        return { class: 'high', text: '高血压' };
-    }
+    const s = Number(systolic);
+    const d = Number(diastolic);
+    if (isNaN(s) || isNaN(d)) return { class: 'elevated', text: '数据异常' };
+    if (s < 90 || d < 60) return { class: 'high', text: '偏低' };
+    if (s < 120 && d < 80) return { class: 'normal', text: '正常' };
+    if (s < 140 && d < 90) return { class: 'elevated', text: '偏高' };
+    return { class: 'high', text: '高血压' };
 }
 
 // 删除记录
 window.deleteRecord = function(id) {
     if (confirm('确定要删除这条记录吗？')) {
-        const records = getRecords();
-        const filteredRecords = records.filter(r => r.id !== id);
-        saveRecords(filteredRecords);
-        renderRecordList();
-        renderStats();
-        updateCharts();
-        showToast('记录已删除');
+        apiFetch(`/api/records/${encodeURIComponent(id)}`, { method: 'DELETE' })
+            .then(async () => {
+                await refreshRecords({ silent: true });
+                renderRecordList();
+                renderStats();
+                updateCharts();
+                showToast('记录已删除');
+            })
+            .catch((e) => showToast(e.message || '删除失败'));
     }
 }
 
@@ -374,16 +473,15 @@ function renderStats() {
         return;
     }
 
-    // 计算平均值
-    const avgSystolic = Math.round(
-        records.reduce((sum, r) => sum + r.systolic, 0) / totalRecords
+    // 计算平均值（过滤无效值）
+    const validRecords = records.filter(r =>
+        r.systolic != null && r.diastolic != null && r.pulse != null &&
+        !isNaN(Number(r.systolic)) && !isNaN(Number(r.diastolic)) && !isNaN(Number(r.pulse))
     );
-    const avgDiastolic = Math.round(
-        records.reduce((sum, r) => sum + r.diastolic, 0) / totalRecords
-    );
-    const avgPulse = Math.round(
-        records.reduce((sum, r) => sum + r.pulse, 0) / totalRecords
-    );
+    const n = validRecords.length;
+    const avgSystolic = n > 0 ? Math.round(validRecords.reduce((s, r) => s + Number(r.systolic), 0) / n) : '-';
+    const avgDiastolic = n > 0 ? Math.round(validRecords.reduce((s, r) => s + Number(r.diastolic), 0) / n) : '-';
+    const avgPulse = n > 0 ? Math.round(validRecords.reduce((s, r) => s + Number(r.pulse), 0) / n) : '-';
 
     document.getElementById('avgSystolic').textContent = avgSystolic;
     document.getElementById('avgDiastolic').textContent = avgDiastolic;
@@ -500,6 +598,8 @@ function initCharts() {
 // 更新图表
 function updateCharts() {
     const records = getRecords();
+    const bpWrapper = document.getElementById('bpChart')?.closest('.chart-wrapper');
+    const timeWrapper = document.getElementById('timeDistChart')?.closest('.chart-wrapper');
 
     if (records.length === 0) {
         bpChart.data.labels = [];
@@ -508,8 +608,13 @@ function updateCharts() {
         timeDistChart.data.datasets[0].data = [0, 0, 0, 0];
         bpChart.update();
         timeDistChart.update();
+        bpWrapper?.classList.add('has-no-data');
+        timeWrapper?.classList.add('has-no-data');
         return;
     }
+
+    bpWrapper?.classList.remove('has-no-data');
+    timeWrapper?.classList.remove('has-no-data');
 
     // 最近30天的记录
     const sortedRecords = [...records]
@@ -583,6 +688,92 @@ document.getElementById('exportBtn').addEventListener('click', () => {
     document.body.removeChild(link);
 
     showToast('数据导出成功！');
+});
+
+// 备份数据（JSON，用于跨设备同步）
+function exportBackup() {
+    const records = getRecords();
+    const backup = { records, exportTime: new Date().toISOString(), username: currentUser.username };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `血压备份_${currentUser.username}_${new Date().toLocaleDateString('zh-CN')}.json`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    showToast('备份已导出');
+}
+
+// 从备份导入并合并记录
+function importBackup(file) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const backup = JSON.parse(e.target.result);
+            const records = backup.records || [];
+            if (!Array.isArray(records) || records.length === 0) {
+                showToast('备份文件中没有有效记录');
+                return;
+            }
+            // 逐条写入服务端（保留 id 用于去重）
+            let added = 0;
+            let done = 0;
+            const total = records.length;
+
+            const runOne = async (r) => {
+                const payload = {
+                    id: r.id,
+                    datetime: r.datetime,
+                    systolic: r.systolic,
+                    diastolic: r.diastolic,
+                    pulse: r.pulse,
+                    medication: r.medication,
+                    hoursAfter: r.hoursAfter ?? r.hours_after ?? null,
+                    notes: r.notes ?? ''
+                };
+                const res = await apiFetch('/api/records', { method: 'POST', body: JSON.stringify(payload) });
+                if (!res.skipped) added++;
+            };
+
+            (async () => {
+                for (const r of records) {
+                    try {
+                        await runOne(r);
+                    } catch {
+                        // ignore a single bad record
+                    } finally {
+                        done++;
+                    }
+                }
+                await refreshRecords({ silent: true });
+                renderRecordList();
+                renderStats();
+                updateCharts();
+                showToast(`已导入 ${added} 条记录`);
+            })();
+        } catch (err) {
+            showToast('导入失败，请选择正确的备份文件');
+        }
+    };
+    reader.readAsText(file);
+}
+
+document.getElementById('backupBtn').addEventListener('click', () => {
+    if (getRecords().length === 0) {
+        showToast('没有数据可备份');
+        return;
+    }
+    exportBackup();
+});
+
+document.getElementById('importBtn').addEventListener('click', () => {
+    document.getElementById('importFile').click();
+});
+document.getElementById('importFile').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) {
+        importBackup(file);
+        e.target.value = '';
+    }
 });
 
 // 筛选变化事件

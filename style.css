@@ -681,6 +681,12 @@ body {
     flex-wrap: wrap;
 }
 
+.sync-hint {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin: -0.5rem 0 var(--spacing-md);
+}
+
 .filter-wrapper {
     position: relative;
     flex: 1;
@@ -998,6 +1004,25 @@ body {
     height: 300px;
 }
 
+.chart-empty-state {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    padding: var(--spacing-lg);
+}
+
+.chart-wrapper.has-no-data .chart-empty-state {
+    display: flex;
+}
+
 .advice-card {
     background: linear-gradient(135deg, var(--info-soft), var(--success-soft));
     border-radius: var(--radius-lg);
@@ -1220,7 +1245,15 @@ body {
     .main-content {
         padding: var(--spacing-md);
         padding-top: calc(var(--spacing-md) + env(safe-area-inset-top, 0));
-        padding-bottom: calc(80px + env(safe-area-inset-bottom, 0));
+        padding-bottom: calc(140px + env(safe-area-inset-bottom, 0));
+    }
+
+    .record-form {
+        padding-bottom: var(--spacing-xl);
+    }
+
+    .submit-btn {
+        margin-bottom: var(--spacing-lg);
     }
 
     .section-header h2 {

@@ -138,7 +138,7 @@
                                         <circle cx="12" cy="12" r="10"/>
                                         <polyline points="12 6 12 12 16 14"/>
                                     </svg>
-                                    <input type="number" id="systolic" min="60" max="250" required placeholder="120">
+                                    <input type="number" id="systolic" min="60" max="250" required placeholder="120" value="120">
                                 </div>
                             </div>
                             <div class="form-group">
@@ -148,7 +148,7 @@
                                         <circle cx="12" cy="12" r="10"/>
                                         <polyline points="12 6 12 12 16.5 14"/>
                                     </svg>
-                                    <input type="number" id="diastolic" min="40" max="150" required placeholder="80">
+                                    <input type="number" id="diastolic" min="40" max="150" required placeholder="80" value="80">
                                 </div>
                             </div>
                         </div>
@@ -160,7 +160,7 @@
                                     <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                         <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
                                     </svg>
-                                    <input type="number" id="pulse" min="40" max="200" required placeholder="70">
+                                    <input type="number" id="pulse" min="40" max="200" required placeholder="70" value="70">
                                 </div>
                             </div>
                         </div>
@@ -235,9 +235,27 @@
                                 <polyline points="7 10 12 15 17 10"/>
                                 <line x1="12" y1="15" x2="12" y2="3"/>
                             </svg>
-                            <span>导出数据</span>
+                            <span>导出</span>
                         </button>
+                        <button id="backupBtn" class="export-btn" title="导出备份，用于跨设备同步">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="7 10 12 15 17 10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            <span>备份</span>
+                        </button>
+                        <button id="importBtn" class="export-btn" title="从备份文件导入记录">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                            <span>导入</span>
+                        </button>
+                        <input type="file" id="importFile" accept=".json" style="display:none">
                     </div>
+                    <p class="sync-hint">数据保存在本设备，手机与电脑间请用「备份」导出后，在另一台设备「导入」同步</p>
                     <div id="recordList" class="record-list"></div>
                 </section>
 
@@ -304,12 +322,14 @@
                         <div class="chart-card">
                             <h3 class="chart-title">血压趋势图（最近30天）</h3>
                             <div class="chart-wrapper">
+                                <div class="chart-empty-state" id="bpChartEmpty">暂无数据，请先记录血压或从其他设备导入</div>
                                 <canvas id="bpChart"></canvas>
                             </div>
                         </div>
                         <div class="chart-card">
                             <h3 class="chart-title">测量时段分布</h3>
                             <div class="chart-wrapper">
+                                <div class="chart-empty-state" id="timeChartEmpty">暂无数据，请先记录血压或从其他设备导入</div>
                                 <canvas id="timeDistChart"></canvas>
                             </div>
                         </div>

@@ -1,0 +1,9 @@
+name = "blood-pressure-tracker"
+compatibility_date = "2026-03-06"
+
+# For Cloudflare Pages, bind D1 in the Pages project settings too.
+[[d1_databases]]
+binding = "BP_DB"
+database_name = "bp-tracker"
+# database_id is set in Cloudflare dashboard (or via wrangler) and can be added here.
+
