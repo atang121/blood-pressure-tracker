@@ -323,6 +323,12 @@ body {
     font-size: 0.85rem;
 }
 
+.login-warning {
+    font-size: 0.8rem;
+    color: var(--warning);
+    margin: var(--spacing-xs) 0 var(--spacing-sm);
+}
+
 .forgot-link-wrap {
     text-align: center;
     margin-top: var(--spacing-sm);

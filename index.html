@@ -29,8 +29,8 @@
 
                 <form id="loginForm" class="login-form">
                     <div class="input-group">
-                        <input type="text" id="account" required placeholder=" " autocomplete="username" inputmode="email">
-                        <label for="account">手机号 / 邮箱</label>
+                        <input type="text" id="username" required placeholder=" " autocomplete="username">
+                        <label for="username">用户名</label>
                         <span class="input-border"></span>
                     </div>
                     <div class="input-group">
@@ -38,13 +38,18 @@
                         <label for="password">密码</label>
                         <span class="input-border"></span>
                     </div>
+                    <div class="input-group">
+                        <input type="email" id="email" placeholder=" " autocomplete="email">
+                        <label for="email">邮箱（选填，用于忘记密码时重置）</label>
+                        <span class="input-border"></span>
+                    </div>
+                    <p class="login-warning">未绑定邮箱则无法通过邮件重置密码，忘记密码后需重新注册</p>
                     <button type="submit" class="login-btn">
                         <span>登录 / 注册</span>
                         <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M5 12h14M12 5l7 7-7 7"/>
                         </svg>
                     </button>
-                    <p class="login-hint">使用手机号或邮箱注册，首次登录将自动创建账户</p>
                     <p class="forgot-link-wrap"><a href="#" id="forgotPasswordLink" class="forgot-link">忘记密码？</a></p>
                 </form>
                 <div id="forgotPasswordSection" class="forgot-section hidden">

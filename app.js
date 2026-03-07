@@ -70,7 +70,8 @@ async function showMainPage() {
 // 初始化登录表单（避免重复绑定）
 function initLoginForm() {
     const loginForm = document.getElementById('loginForm');
-    if (loginForm?.dataset.loginInit === '1') return;
+    if (!loginForm) return;
+    if (loginForm.dataset.loginInit === '1') return;
     loginForm.dataset.loginInit = '1';
 
     const forgotForm = document.getElementById('forgotForm');
@@ -78,40 +79,47 @@ function initLoginForm() {
     const backToLoginLink = document.getElementById('backToLoginLink');
     const forgotSection = document.getElementById('forgotPasswordSection');
 
-    loginForm?.addEventListener('submit', (e) => {
+    loginForm.addEventListener('submit', (e) => {
         e.preventDefault();
-        const account = document.getElementById('account').value.trim();
+        const username = document.getElementById('username').value.trim();
         const password = document.getElementById('password').value;
+        const email = document.getElementById('email')?.value?.trim() || '';
 
-        if (!account || !password) {
-            showToast('请输入手机号/邮箱和密码');
+        if (!username || !password) {
+            showToast('请输入用户名和密码');
             return;
         }
 
-        login(account, password);
+        login(username, password, email);
     });
 
-    forgotLink?.addEventListener('click', (e) => {
-        e.preventDefault();
-        loginForm?.classList.add('hidden');
-        forgotSection?.classList.remove('hidden');
-    });
+    if (forgotLink) {
+        forgotLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            loginForm.classList.add('hidden');
+            if (forgotSection) forgotSection.classList.remove('hidden');
+        });
+    }
 
-    backToLoginLink?.addEventListener('click', (e) => {
-        e.preventDefault();
-        forgotSection?.classList.add('hidden');
-        loginForm?.classList.remove('hidden');
-    });
+    if (backToLoginLink && forgotSection) {
+        backToLoginLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            forgotSection.classList.add('hidden');
+            loginForm.classList.remove('hidden');
+        });
+    }
 
-    forgotForm?.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const email = document.getElementById('forgotAccount').value.trim();
-        if (!email) {
-            showToast('请输入邮箱');
-            return;
-        }
-        requestForgotPassword(email);
-    });
+    if (forgotForm) {
+        forgotForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('forgotAccount')?.value?.trim() || '';
+            if (!email) {
+                showToast('请输入邮箱');
+                return;
+            }
+            requestForgotPassword(email);
+        });
+    }
 }
 
 // API 请求封装
@@ -140,18 +148,18 @@ async function apiFetch(path, init = {}) {
 }
 
 // 用户登录/注册（服务端）
-async function login(account, password) {
+async function login(username, password, email = '') {
     try {
         const data = await apiFetch('/api/auth/login', {
             method: 'POST',
-            body: JSON.stringify({ account, password })
+            body: JSON.stringify({ username, password, email: email || undefined })
         });
-        currentUser = { username: data.username || account };
+        currentUser = { username: data.username || username };
         localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(currentUser));
         showToast('登录成功！');
         await showMainPage();
     } catch (e) {
-        showToast(e.message || '登录失败');
+        showToast(e?.message || '登录失败');
     }
 }
 
