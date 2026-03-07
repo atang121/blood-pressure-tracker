@@ -29,23 +29,37 @@
 
                 <form id="loginForm" class="login-form">
                     <div class="input-group">
-                        <input type="text" id="username" required placeholder=" " autocomplete="off">
-                        <label for="username">用户名</label>
+                        <input type="text" id="account" required placeholder=" " autocomplete="username" inputmode="email">
+                        <label for="account">手机号 / 邮箱</label>
                         <span class="input-border"></span>
                     </div>
                     <div class="input-group">
-                        <input type="password" id="password" required placeholder=" " autocomplete="new-password">
+                        <input type="password" id="password" required placeholder=" " autocomplete="current-password">
                         <label for="password">密码</label>
                         <span class="input-border"></span>
                     </div>
                     <button type="submit" class="login-btn">
-                        <span>开始使用</span>
+                        <span>登录 / 注册</span>
                         <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M5 12h14M12 5l7 7-7 7"/>
                         </svg>
                     </button>
-                    <p class="login-hint">首次登录将自动创建账户</p>
+                    <p class="login-hint">使用手机号或邮箱注册，首次登录将自动创建账户</p>
+                    <p class="forgot-link-wrap"><a href="#" id="forgotPasswordLink" class="forgot-link">忘记密码？</a></p>
                 </form>
+                <div id="forgotPasswordSection" class="forgot-section hidden">
+                    <h3 class="forgot-title">重置密码</h3>
+                    <p class="forgot-desc">请输入注册时的邮箱，我们将向您发送重置链接</p>
+                    <form id="forgotForm" class="login-form">
+                        <div class="input-group">
+                            <input type="text" id="forgotAccount" placeholder=" " autocomplete="email" inputmode="email">
+                            <label for="forgotAccount">邮箱</label>
+                            <span class="input-border"></span>
+                        </div>
+                        <button type="submit" class="login-btn forgot-submit">发送重置链接</button>
+                        <p class="forgot-back"><a href="#" id="backToLoginLink">返回登录</a></p>
+                    </form>
+                </div>
             </div>
         </div>
     </div>

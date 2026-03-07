@@ -67,21 +67,50 @@ async function showMainPage() {
     updateCharts();
 }
 
-// 初始化登录表单
+// 初始化登录表单（避免重复绑定）
 function initLoginForm() {
     const loginForm = document.getElementById('loginForm');
+    if (loginForm?.dataset.loginInit === '1') return;
+    loginForm.dataset.loginInit = '1';
 
-    loginForm.addEventListener('submit', (e) => {
+    const forgotForm = document.getElementById('forgotForm');
+    const forgotLink = document.getElementById('forgotPasswordLink');
+    const backToLoginLink = document.getElementById('backToLoginLink');
+    const forgotSection = document.getElementById('forgotPasswordSection');
+
+    loginForm?.addEventListener('submit', (e) => {
         e.preventDefault();
-        const username = document.getElementById('username').value.trim();
+        const account = document.getElementById('account').value.trim();
         const password = document.getElementById('password').value;
 
-        if (!username || !password) {
-            showToast('请输入用户名和密码');
+        if (!account || !password) {
+            showToast('请输入手机号/邮箱和密码');
             return;
         }
 
-        login(username, password);
+        login(account, password);
+    });
+
+    forgotLink?.addEventListener('click', (e) => {
+        e.preventDefault();
+        loginForm?.classList.add('hidden');
+        forgotSection?.classList.remove('hidden');
+    });
+
+    backToLoginLink?.addEventListener('click', (e) => {
+        e.preventDefault();
+        forgotSection?.classList.add('hidden');
+        loginForm?.classList.remove('hidden');
+    });
+
+    forgotForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = document.getElementById('forgotAccount').value.trim();
+        if (!email) {
+            showToast('请输入邮箱');
+            return;
+        }
+        requestForgotPassword(email);
     });
 }
 
@@ -111,18 +140,32 @@ async function apiFetch(path, init = {}) {
 }
 
 // 用户登录/注册（服务端）
-async function login(username, password) {
+async function login(account, password) {
     try {
         const data = await apiFetch('/api/auth/login', {
             method: 'POST',
-            body: JSON.stringify({ username, password })
+            body: JSON.stringify({ account, password })
         });
-        currentUser = { username: data.username || username };
+        currentUser = { username: data.username || account };
         localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(currentUser));
         showToast('登录成功！');
         await showMainPage();
     } catch (e) {
         showToast(e.message || '登录失败');
+    }
+}
+
+// 请求重置密码
+async function requestForgotPassword(email) {
+    try {
+        const data = await apiFetch('/api/auth/forgot-password', {
+            method: 'POST',
+            body: JSON.stringify({ email })
+        });
+        showToast(data?.message || '已发送重置链接，请查收邮件');
+        document.getElementById('forgotAccount').value = '';
+    } catch (e) {
+        showToast(e.message || '发送失败');
     }
 }
 

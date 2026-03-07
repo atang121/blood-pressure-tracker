@@ -99,6 +99,23 @@ function normalizeUsername(username) {
   return String(username || "").trim().toLowerCase();
 }
 
+function normalizeEmail(email) {
+  return String(email || "").trim().toLowerCase();
+}
+
+function normalizePhone(phone) {
+  return String(phone || "").replace(/\D/g, "");
+}
+
+function isEmail(s) {
+  return typeof s === "string" && s.includes("@") && s.length >= 5;
+}
+
+function isPhone(s) {
+  const digits = normalizePhone(s);
+  return digits.length >= 11;
+}
+
 function nowIso() {
   return new Date().toISOString();
 }
@@ -141,6 +158,10 @@ export {
   timingSafeEqual,
   pbkdf2HashBase64,
   normalizeUsername,
+  normalizeEmail,
+  normalizePhone,
+  isEmail,
+  isPhone,
   nowIso,
   isoAfterDays,
   setSessionCookieHeaders,
