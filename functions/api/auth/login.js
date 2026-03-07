@@ -15,22 +15,27 @@ import {
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  let body;
   try {
-    body = await request.json();
-  } catch {
-    return badRequest("请求格式错误");
-  }
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return badRequest("请求格式错误");
+    }
 
-  const username = String(body?.username || "").trim();
-  const password = String(body?.password || "");
-  if (!username || !password) return badRequest("请输入用户名和密码");
+    const username = String(body?.username || "").trim();
+    const password = String(body?.password || "");
+    if (!username || !password) return badRequest("请输入用户名和密码");
 
-  const usernameKey = normalizeUsername(username);
-  if (!usernameKey) return badRequest("用户名无效");
+    const usernameKey = normalizeUsername(username);
+    if (!usernameKey) return badRequest("用户名无效");
 
-  const iter = 120_000;
-  const user = await env.BP_DB
+    if (!env.BP_DB) {
+      return jsonResponse({ error: "服务器配置错误：D1 未绑定" }, { status: 500 });
+    }
+
+    const iter = 120_000;
+    const user = await env.BP_DB
     .prepare("SELECT username_key, display_name, pw_salt_b64, pw_hash_b64, pw_iter FROM users WHERE username_key = ?")
     .bind(usernameKey)
     .first();
@@ -67,7 +72,11 @@ export async function onRequestPost(context) {
   const headers = new Headers();
   headers.append("Set-Cookie", setSessionCookieHeaders(token, request));
 
-  const displayName = user?.display_name || username;
-  return jsonResponse({ username: displayName }, { status: 200, headers });
+    const displayName = user?.display_name || username;
+    return jsonResponse({ username: displayName }, { status: 200, headers });
+  } catch (e) {
+    const msg = e?.message || String(e);
+    return jsonResponse({ error: `登录失败: ${msg}` }, { status: 500 });
+  }
 }
 
