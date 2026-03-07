@@ -16,31 +16,22 @@ let timeDistChart = null;
 
 // 初始化应用
 document.addEventListener('DOMContentLoaded', () => {
-    initLoginPageDelegation();
     checkLogin();
 });
 
-// 登录页事件委托（确保忘记密码/返回登录始终响应）
-function initLoginPageDelegation() {
-    document.addEventListener('click', (e) => {
-        const loginPage = document.getElementById('loginPage');
-        if (!loginPage || loginPage.classList.contains('hidden')) return;
-        const target = e.target.closest('#forgotPasswordLink, #backToLoginLink');
-        if (!target) return;
-        e.preventDefault();
-        e.stopPropagation();
-        const loginForm = document.getElementById('loginForm');
-        const forgotSection = document.getElementById('forgotPasswordSection');
-        if (!loginForm || !forgotSection) return;
-        if (target.id === 'forgotPasswordLink') {
-            loginForm.classList.add('hidden');
-            forgotSection.classList.remove('hidden');
-        } else {
-            forgotSection.classList.add('hidden');
-            loginForm.classList.remove('hidden');
-        }
-    });
-}
+// 忘记密码 / 返回登录（挂到 window 供 onclick 直接调用，最可靠）
+window.showForgotPassword = function () {
+    const loginForm = document.getElementById('loginForm');
+    const forgotSection = document.getElementById('forgotPasswordSection');
+    if (loginForm) loginForm.classList.add('hidden');
+    if (forgotSection) forgotSection.classList.remove('hidden');
+};
+window.backToLogin = function () {
+    const loginForm = document.getElementById('loginForm');
+    const forgotSection = document.getElementById('forgotPasswordSection');
+    if (forgotSection) forgotSection.classList.add('hidden');
+    if (loginForm) loginForm.classList.remove('hidden');
+};
 
 // 检查登录状态
 async function checkLogin() {
