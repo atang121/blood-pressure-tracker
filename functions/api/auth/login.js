@@ -34,7 +34,7 @@ export async function onRequestPost(context) {
       return jsonResponse({ error: "服务器配置错误：D1 未绑定" }, { status: 500 });
     }
 
-    const iter = 120_000;
+    const iter = 100_000; // Cloudflare Workers 不支持超过 100000
     const user = await env.BP_DB
     .prepare("SELECT username_key, display_name, pw_salt_b64, pw_hash_b64, pw_iter FROM users WHERE username_key = ?")
     .bind(usernameKey)
@@ -42,7 +42,8 @@ export async function onRequestPost(context) {
 
   if (user) {
     const saltBytes = bytesFromBase64(user.pw_salt_b64);
-    const pwHash = await pbkdf2HashBase64(password, saltBytes, user.pw_iter || iter);
+    const verifyIter = Math.min(user.pw_iter || iter, 100_000);
+    const pwHash = await pbkdf2HashBase64(password, saltBytes, verifyIter);
     if (!timingSafeEqual(pwHash, user.pw_hash_b64)) {
       return jsonResponse({ error: "密码错误" }, { status: 401 });
     }
