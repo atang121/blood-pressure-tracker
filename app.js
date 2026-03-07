@@ -16,8 +16,31 @@ let timeDistChart = null;
 
 // 初始化应用
 document.addEventListener('DOMContentLoaded', () => {
+    initLoginPageDelegation();
     checkLogin();
 });
+
+// 登录页事件委托（确保忘记密码/返回登录始终响应）
+function initLoginPageDelegation() {
+    document.addEventListener('click', (e) => {
+        const loginPage = document.getElementById('loginPage');
+        if (!loginPage || loginPage.classList.contains('hidden')) return;
+        const target = e.target.closest('#forgotPasswordLink, #backToLoginLink');
+        if (!target) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const loginForm = document.getElementById('loginForm');
+        const forgotSection = document.getElementById('forgotPasswordSection');
+        if (!loginForm || !forgotSection) return;
+        if (target.id === 'forgotPasswordLink') {
+            loginForm.classList.add('hidden');
+            forgotSection.classList.remove('hidden');
+        } else {
+            forgotSection.classList.add('hidden');
+            loginForm.classList.remove('hidden');
+        }
+    });
+}
 
 // 检查登录状态
 async function checkLogin() {
@@ -59,11 +82,11 @@ async function showMainPage() {
     initLogout();
     initClearData();
 
-    // 初始化界面（先拉取服务端数据）
+    // 初始化界面（先拉取服务端数据）；图表延迟到切到分析页时再创建
     await refreshRecords();
     renderRecordList();
     renderStats();
-    initCharts();
+    ensureChartsReady();
     updateCharts();
 }
 
@@ -75,9 +98,6 @@ function initLoginForm() {
     loginForm.dataset.loginInit = '1';
 
     const forgotForm = document.getElementById('forgotForm');
-    const forgotLink = document.getElementById('forgotPasswordLink');
-    const backToLoginLink = document.getElementById('backToLoginLink');
-    const forgotSection = document.getElementById('forgotPasswordSection');
 
     loginForm.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -93,19 +113,7 @@ function initLoginForm() {
         login(username, password, email);
     });
 
-    if (forgotLink) {
-        forgotLink.addEventListener('click', () => {
-            loginForm.classList.add('hidden');
-            if (forgotSection) forgotSection.classList.remove('hidden');
-        });
-    }
-
-    if (backToLoginLink && forgotSection) {
-        backToLoginLink.addEventListener('click', () => {
-            forgotSection.classList.add('hidden');
-            loginForm.classList.remove('hidden');
-        });
-    }
+    // 忘记密码/返回登录 由 initLoginPageDelegation 统一处理
 
     if (forgotForm) {
         forgotForm.addEventListener('submit', (e) => {
@@ -273,6 +281,7 @@ function initTabs() {
                 }).catch(() => {});
             } else if (pageId === 'analysis') {
                 startPolling();
+                ensureChartsReady();
                 refreshRecords({ silent: true }).then(() => {
                     renderStats();
                     updateCharts();
@@ -573,23 +582,32 @@ function generateHealthAdvice(avgSystolic, avgDiastolic, avgPulse, records) {
         .join('');
 }
 
+// 确保图表就绪（仅当分析页可见时创建，避免 hidden canvas 导致 Chart.js 报错）
+function ensureChartsReady() {
+    const analysisSection = document.getElementById('analysis');
+    if (!analysisSection || !analysisSection.classList.contains('active')) return;
+    if (bpChart && timeDistChart) return;
+    initCharts();
+}
+
 // 初始化图表（先销毁旧实例，避免 Canvas is already in use）
 function initCharts() {
-    if (bpChart) {
-        bpChart.destroy();
-        bpChart = null;
-    }
-    if (timeDistChart) {
-        timeDistChart.destroy();
-        timeDistChart = null;
-    }
-    const bpCanvas = document.getElementById('bpChart');
-    const timeCanvas = document.getElementById('timeDistChart');
-    if (!bpCanvas || !timeCanvas) return;
-    const bpCtx = bpCanvas.getContext('2d');
-    const timeDistCtx = timeCanvas.getContext('2d');
+    try {
+        if (bpChart) {
+            bpChart.destroy();
+            bpChart = null;
+        }
+        if (timeDistChart) {
+            timeDistChart.destroy();
+            timeDistChart = null;
+        }
+        const bpCanvas = document.getElementById('bpChart');
+        const timeCanvas = document.getElementById('timeDistChart');
+        if (!bpCanvas || !timeCanvas) return;
+        const bpCtx = bpCanvas.getContext('2d');
+        const timeDistCtx = timeCanvas.getContext('2d');
 
-    bpChart = new Chart(bpCtx, {
+        bpChart = new Chart(bpCtx, {
         type: 'line',
         data: {
             labels: [],
@@ -656,6 +674,10 @@ function initCharts() {
             }
         }
     });
+    } catch (err) {
+        bpChart = null;
+        timeDistChart = null;
+    }
 }
 
 // 更新图表
