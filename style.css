@@ -334,15 +334,25 @@ body {
     margin-top: var(--spacing-sm);
 }
 
-.forgot-link {
+.forgot-link,
+.forgot-link-btn,
+.forgot-back-btn {
     color: var(--primary);
     font-size: 0.9rem;
-    text-decoration: none;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
 }
 
-.forgot-link:hover {
+.forgot-link-btn:hover,
+.forgot-back-btn:hover {
     text-decoration: underline;
 }
+
+.forgot-back a {
+    color: var(--primary);
+    font-size: 0.9rem;
 
 .forgot-section {
     margin-top: var(--spacing-lg);
@@ -366,10 +376,6 @@ body {
     text-align: center;
 }
 
-.forgot-back a {
-    color: var(--primary);
-    font-size: 0.9rem;
-}
 
 /* ========================================
    主应用布局

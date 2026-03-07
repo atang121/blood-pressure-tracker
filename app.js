@@ -94,16 +94,14 @@ function initLoginForm() {
     });
 
     if (forgotLink) {
-        forgotLink.addEventListener('click', (e) => {
-            e.preventDefault();
+        forgotLink.addEventListener('click', () => {
             loginForm.classList.add('hidden');
             if (forgotSection) forgotSection.classList.remove('hidden');
         });
     }
 
     if (backToLoginLink && forgotSection) {
-        backToLoginLink.addEventListener('click', (e) => {
-            e.preventDefault();
+        backToLoginLink.addEventListener('click', () => {
             forgotSection.classList.add('hidden');
             loginForm.classList.remove('hidden');
         });
@@ -575,10 +573,21 @@ function generateHealthAdvice(avgSystolic, avgDiastolic, avgPulse, records) {
         .join('');
 }
 
-// 初始化图表
+// 初始化图表（先销毁旧实例，避免 Canvas is already in use）
 function initCharts() {
-    const bpCtx = document.getElementById('bpChart').getContext('2d');
-    const timeDistCtx = document.getElementById('timeDistChart').getContext('2d');
+    if (bpChart) {
+        bpChart.destroy();
+        bpChart = null;
+    }
+    if (timeDistChart) {
+        timeDistChart.destroy();
+        timeDistChart = null;
+    }
+    const bpCanvas = document.getElementById('bpChart');
+    const timeCanvas = document.getElementById('timeDistChart');
+    if (!bpCanvas || !timeCanvas) return;
+    const bpCtx = bpCanvas.getContext('2d');
+    const timeDistCtx = timeCanvas.getContext('2d');
 
     bpChart = new Chart(bpCtx, {
         type: 'line',
@@ -651,6 +660,7 @@ function initCharts() {
 
 // 更新图表
 function updateCharts() {
+    if (!bpChart || !timeDistChart) return;
     const records = getRecords();
     const bpWrapper = document.getElementById('bpChart')?.closest('.chart-wrapper');
     const timeWrapper = document.getElementById('timeDistChart')?.closest('.chart-wrapper');
