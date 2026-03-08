@@ -19,20 +19,6 @@ document.addEventListener('DOMContentLoaded', () => {
     checkLogin();
 });
 
-// 忘记密码 / 返回登录（挂到 window 供 onclick 直接调用，最可靠）
-window.showForgotPassword = function () {
-    const loginForm = document.getElementById('loginForm');
-    const forgotSection = document.getElementById('forgotPasswordSection');
-    if (loginForm) loginForm.classList.add('hidden');
-    if (forgotSection) forgotSection.classList.remove('hidden');
-};
-window.backToLogin = function () {
-    const loginForm = document.getElementById('loginForm');
-    const forgotSection = document.getElementById('forgotPasswordSection');
-    if (forgotSection) forgotSection.classList.add('hidden');
-    if (loginForm) loginForm.classList.remove('hidden');
-};
-
 // 检查登录状态
 async function checkLogin() {
     // 尝试用 cookie 会话向服务端拉取记录，以判断是否已登录
@@ -89,6 +75,8 @@ function initLoginForm() {
     loginForm.dataset.loginInit = '1';
 
     const forgotForm = document.getElementById('forgotForm');
+    const forgotPasswordLink = document.getElementById('forgotPasswordLink');
+    const backToLoginLink = document.getElementById('backToLoginLink');
 
     loginForm.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -104,7 +92,27 @@ function initLoginForm() {
         login(username, password, email);
     });
 
-    // 忘记密码/返回登录 由 initLoginPageDelegation 统一处理
+    // 忘记密码按钮
+    if (forgotPasswordLink) {
+        forgotPasswordLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            const loginForm = document.getElementById('loginForm');
+            const forgotSection = document.getElementById('forgotPasswordSection');
+            if (loginForm) loginForm.classList.add('hidden');
+            if (forgotSection) forgotSection.classList.remove('hidden');
+        });
+    }
+
+    // 返回登录按钮
+    if (backToLoginLink) {
+        backToLoginLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            const loginForm = document.getElementById('loginForm');
+            const forgotSection = document.getElementById('forgotPasswordSection');
+            if (forgotSection) forgotSection.classList.add('hidden');
+            if (loginForm) loginForm.classList.remove('hidden');
+        });
+    }
 
     if (forgotForm) {
         forgotForm.addEventListener('submit', (e) => {
@@ -189,10 +197,10 @@ function initLogout() {
         showToast('已退出登录');
         showLoginPage();
     };
-    const logoutBtn = document.getElementById('logoutBtn');
-    if (logoutBtn) logoutBtn.addEventListener('click', doLogout);
-    const logoutBtnMobile = document.getElementById('logoutBtnMobile');
-    if (logoutBtnMobile) logoutBtnMobile.addEventListener('click', doLogout);
+    const logout = document.getElementById('logoutBtn');
+    if (logout) logout.addEventListener('click', doLogout);
+    const logoutMobile = document.getElementById('logoutBtnMobile');
+    if (logoutMobile) logoutMobile.addEventListener('click', doLogout);
 }
 
 async function fetchRecords({ limit } = {}) {
@@ -248,6 +256,7 @@ function stopPolling() {
 }
 
 // 初始化标签页
+
 function initTabs() {
     const tabs = document.querySelectorAll('.nav-item[data-tab]');
     const pages = document.querySelectorAll('.content-section');
