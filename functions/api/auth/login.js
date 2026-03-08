@@ -54,6 +54,14 @@ export async function onRequestPost(context) {
         return jsonResponse({ error: "密码错误" }, { status: 401 });
       }
       if (emailNorm && !user.email) {
+        // 检查邮箱是否已被其他账号使用
+        const emailUsed = await env.BP_DB
+          .prepare("SELECT username_key FROM users WHERE email = ? AND username_key != ?")
+          .bind(emailNorm, user.username_key)
+          .first();
+        if (emailUsed) {
+          return jsonResponse({ error: "该邮箱已被其他账号使用，请更换邮箱" }, { status: 401 });
+        }
         await env.BP_DB
           .prepare("UPDATE users SET email = ? WHERE username_key = ?")
           .bind(emailNorm, user.username_key)

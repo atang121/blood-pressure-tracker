@@ -38,7 +38,12 @@ export async function onRequestPost(context) {
       .first();
 
     if (!user) {
-      return jsonResponse({ ok: true, message: "如该账号存在，将收到重置邮件" });
+      return jsonResponse({ ok: true, message: "如该账号存在，将收到重置邮件（未找到该账号）" });
+    }
+
+    const emailTo = user.email || (isEmail(account) ? accountKey : null);
+    if (!emailTo) {
+      return jsonResponse({ error: "该账号未绑定邮箱，无法通过邮箱重置" }, { status: 400 });
     }
 
     const tokenBytes = crypto.getRandomValues(new Uint8Array(32));
@@ -54,8 +59,7 @@ export async function onRequestPost(context) {
     const baseUrl = new URL(request.url).origin;
     const resetUrl = `${baseUrl}/reset-password.html?token=${encodeURIComponent(token)}`;
 
-    const emailTo = user.email || (isEmail(account) ? accountKey : null);
-    if (emailTo && env.RESEND_API_KEY) {
+    if (env.RESEND_API_KEY) {
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
@@ -76,12 +80,10 @@ export async function onRequestPost(context) {
       });
       if (!res.ok) {
         const err = await res.text();
-        return jsonResponse({ error: "发送邮件失败，请稍后重试" }, { status: 500 });
+        return jsonResponse({ error: `发送邮件失败：${err}`, { status: 500 });
       }
-    } else if (emailTo) {
-      return jsonResponse({ error: "邮件服务未配置，请联系管理员" }, { status: 503 });
     } else {
-      return jsonResponse({ error: "该账号未绑定邮箱，无法通过邮箱重置。请使用注册时的邮箱登录。" }, { status: 400 });
+      return jsonResponse({ error: "邮件服务未配置，请联系管理员" }, { status: 503 });
     }
 
     return jsonResponse({ ok: true, message: "已向您的邮箱发送重置链接，请查收" });
